@@ -30,26 +30,29 @@
 
 #define TICKS_PER_US 180 //aktuelle Einstellung TIM2 = 180MHZ
 #define MSEC_SCALER_10 (100 * TICKS_PER_US) //stellt auf 10 Tick pro ms
-#define OUT_TIMER 3000
+#define MSEC_CORRECTION 10
+#define ARR_CORRECTION 300
+#define OUT_TIMER 3000 //Überlauf bei 3000 * 10ticks / ms => überlauf bei 300ms
 #define ARR_SCALER (OUT_TIMER -1)
 
  //update nach 300 ms
 
 static Phase old;
-static uint32_t last_out = 0;
+static uint32_t arr_overflow = 0;
 
 //init ausgelagert um das ganze System bei reset neuzustarten.
 void init(){
    init_output(); 
    reset_counter(); // counter resetten
    initTimer(); //Zusatz hier: Timer wird neu initialisiert
-   TIM2->PSC = MSEC_SCALER_10 - 1; //Timer auf 1 tick pro 10 ms setzen
-   TIM2->ARR = ARR_SCALER;
+   TIM2->DIER |= TIM_DIER_UIE; //interrupt ermöglichen
+   TIM2->PSC = MSEC_SCALER_10 - 1; //Timer auf 1 tick pro 0.1 ms setzen
+   TIM2->ARR = ARR_SCALER; //Autoreset reg einstellen
    uint8_t raw_moder = GPIOF->IDR; //einlesen neuer Phase
    uint32_t time = TIM2->CNT; //einlesen neuer Zeit
    old = get_phase(((raw_moder ^ FLIP_MASK) & MODER_MASK_PH), time);
+   update_output(1, old);
 }
-
 
 int main(void) {
    initITSboard();
@@ -61,7 +64,7 @@ int main(void) {
       uint32_t time = TIM2->CNT;
       //Phase ermitteln
       uint8_t flip_moder = raw_moder ^ FLIP_MASK;
-      Phase now = get_phase((flip_moder & MODER_MASK_PH), time);
+      Phase now = get_phase((flip_moder & MODER_MASK_PH), ((time / MSEC_CORRECTION) + (arr_overflow * ARR_CORRECTION)));
       //phasenwechsel ermitteln
       int raw_phase_switch = phase_switch(now, old);
       if(!raw_phase_switch){
@@ -73,9 +76,10 @@ int main(void) {
          int counter = update_counter(raw_phase_switch, &now);
          //ausgabe updaten
          if(TIM2->SR & TIM_SR_UIF){
+         //if((GPIOF->IDR  ^ FLIP_MASK) & MODER_MASK_6){
             TIM2->SR = ~TIM_SR_UIF;
+            arr_overflow = arr_overflow + 1;
             update_output(counter, now);
-            last_out = time;
          }
          inc_update_lcd();
       }
