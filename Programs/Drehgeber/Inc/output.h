@@ -21,7 +21,7 @@ void init_output(void);
 ********************************************************************** */
 void update_output(int current_count, Phase now);
 
-void update_led(int current_count);
+void update_led(int current_count, int dir);
 
 void update_val(double geschwindigkeit, double winkel);
 
