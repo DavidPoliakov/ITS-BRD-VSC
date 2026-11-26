@@ -182,7 +182,6 @@ project:
     - group: Program/User/Inc
       files:
         - file: ../../ITS_BRD_LIB/Inc/lcd.h
-        - file: Src/led.c
         - file: Inc/main.h
         - file: Inc/mathe.h
         - file: Inc/phase.h
