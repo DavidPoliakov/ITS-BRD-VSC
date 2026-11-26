@@ -5,7 +5,7 @@
 #define GRAD_PRO_UMDREHUNG          360.0
 
 #ifndef TICKS_PER_MS 
-#define TICKS_PER_MS 10
+#define TICKS_PER_MS 90000.0
 #endif
 #define TICKS_PRO_SEKUNDE (TICKS_PER_MS * 1000.0)
 
@@ -19,7 +19,7 @@ double berechneGeschwindigkeit(Phase neu) {
     }
     double new_angle = (double)neu.count * GRAD_PRO_UMDREHUNG / PHASENWECHSEL_PRO_UMDREHUNG;
     double winkel = new_angle - angle;
-    double sec     = (double)ticks / TICKS_PRO_SEKUNDE;
+    double sec = (double)ticks / TICKS_PRO_SEKUNDE;
     last_out = neu;
     angle = new_angle;
     return winkel / sec;

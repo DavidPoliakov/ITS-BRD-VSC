@@ -9,7 +9,7 @@
 
  #define ZUSTANDLÄNGE 5
  #define MASK 0x0003 
- #define TAB 0x9C //= 1001 1100 kann per bit-shift operationen den Phasen einen verständlichen Wert zuordnen
+ #define TAB 0x9C //= 10 01 11 00 kann per bit-shift operationen den Phasen einen verständlichen Wert zuordnen
 
  #define FOR (-1)
  #define BACK (-3)

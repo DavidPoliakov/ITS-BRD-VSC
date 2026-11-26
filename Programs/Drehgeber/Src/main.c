@@ -24,71 +24,80 @@
 #define MODER_MASK_6 64 //selektiert in auf S6
 #define MODER_MASK_PH 3 //selektiert in auf 0-1
 #define FLIP_MASK 0xFF //flippt das Ergebnis, da Eingänge bei logisch null auf high und andersherum
-
+#define GPIOE_MASK 0x00FF
 #define RESET_SHIFT 6 //shift um auf Reset zu prüfen
 #define PHASE_ERROR 4 //s. phase.c Zustand 4 = Error
+#define GPIOD_RES_MASK 0xFFFF000
 
-#define TICKS_PER_US 180 //aktuelle Einstellung TIM2 = 180MHZ
-#define MSEC_SCALER_10 (100 * TICKS_PER_US) //stellt auf 10 Tick pro ms
-#define MSEC_CORRECTION 10
-#define ARR_CORRECTION 300
-#define OUT_TIMER 3000 //Überlauf bei 3000 * 10ticks / ms => überlauf bei 300ms
-#define ARR_SCALER (OUT_TIMER -1)
-
+#define TICKS_PER_US 90 //aktuelle Einstellung TIM2 = 90MHZ
+#define INTERVAL       (TICKS_PER_US * 1000 * 300)
+#define GPIOE_ERROR 32
  //update nach 300 ms
 
 static Phase old;
-static uint32_t arr_overflow = 0;
+//static uint8_t update_now = 0;
 
 //init ausgelagert um das ganze System bei reset neuzustarten.
 void init(){
    init_output(); 
    reset_counter(); // counter resetten
    initTimer(); //Zusatz hier: Timer wird neu initialisiert
-   TIM2->DIER |= TIM_DIER_UIE; //interrupt ermöglichen
-   TIM2->PSC = MSEC_SCALER_10 - 1; //Timer auf 1 tick pro 0.1 ms setzen
-   TIM2->ARR = ARR_SCALER; //Autoreset reg einstellen
+
    uint8_t raw_moder = GPIOF->IDR; //einlesen neuer Phase
    uint32_t time = TIM2->CNT; //einlesen neuer Zeit
    old = get_phase(((raw_moder ^ FLIP_MASK) & MODER_MASK_PH), time);
    update_output(1, old);
 }
 
+//void TIM2_IRQHandler(void){
+   //TIM2->SR = ~TIM_SR_UIF;
+   //arr_overflow = arr_overflow + 1;
+   //update_now = 1;
+//}
+
 int main(void) {
    initITSboard();
    GUI_init(DEFAULT_BRIGHTNESS); 
    init();
+   uint32_t last_update = 0;
    while (1) {
+      //GPIOE->BSRR = 1
       //relevante Daten einlesen: GPIOF register + Zeit
-      uint8_t raw_moder = GPIOF->IDR;
       uint32_t time = TIM2->CNT;
+      uint8_t raw_moder = GPIOF->IDR;
       //Phase ermitteln
       uint8_t flip_moder = raw_moder ^ FLIP_MASK;
-      Phase now = get_phase((flip_moder & MODER_MASK_PH), ((time / MSEC_CORRECTION) + (arr_overflow * ARR_CORRECTION)));
+      Phase now = get_phase((flip_moder & MODER_MASK_PH), time);
       //phasenwechsel ermitteln
       int raw_phase_switch = phase_switch(now, old);
       if(!raw_phase_switch){
          //bei Fehler:
          now.val = PHASE_ERROR;
-         
+         GPIOE->BSRR = GPIOD_RES_MASK;
+         GPIOE->BSRR = (GPIOE_ERROR & GPIOE_MASK);
       } else {
          //Counter updaten
          int counter = update_counter(raw_phase_switch, &now);
          //ausgabe updaten
-         if(TIM2->SR & TIM_SR_UIF){
+         if(((time - last_update >= INTERVAL) && (now.count != old.count)) ||
+            ((time - last_update >= 5 * INTERVAL))) {//wenn hier übersprungen wird bis time problem evtl.
          //if((GPIOF->IDR  ^ FLIP_MASK) & MODER_MASK_6){
-            TIM2->SR = ~TIM_SR_UIF;
-            arr_overflow = arr_overflow + 1;
+         //if(update_now){
+
             update_output(counter, now);
+            last_update = time;
+
+            //update_now = 0;
          }
          inc_update_lcd();
       }
       //aktuelle Phase wird zur vergangenen für nächste iteration des Loops
-      old = now;
+      old = now; //speicherzug. 1
       //Verarbeitung mit S6 abfragen
       if((flip_moder & MODER_MASK_6) >> RESET_SHIFT){
          init();
       }
+      //GPIOE->BSRR = 1
    }
 }
 

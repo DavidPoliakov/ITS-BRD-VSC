@@ -8,6 +8,7 @@
 #include "output.h"
 #include "mathe.h"
 #include "lcd.h"
+#include <stdint.h>
 #include <stdio.h>
 #include "stm32f429xx.h"
 #include <stm32f4xx_hal.h>
@@ -29,17 +30,22 @@ void init_output(){
     lcdGotoXY(2, OFFSET_ROW_ONE);
     lcdPrintS("Winkel:                     grad ");
     lcdGotoXY(2, OFFSET_ROW_TWO);
-    lcdPrintS("Winkelgeschw.:              grad/ms");
+    lcdPrintS("Winkelgeschw.:              grad/s");
 }
 
 void update_output(int current_count, Phase now){
-   update_led(current_count);
+   update_led(current_count, get_dir());
    update_val( berechneGeschwindigkeit(now), get_angle());
 }
 
-void update_led(int current_count){
+void update_led(int current_count, int dir){
+    uint32_t dir_val = dir + 2;
+    uint32_t dir_val_2 = (dir_val >> 1);
+    uint32_t dir_val_3 = dir_val << (6 + dir_val_2);
     GPIOD->BSRR = GPIOD_RES_MASK;
     GPIOD->BSRR = (current_count & GPIOD_MASK);
+    GPIOE->BSRR = GPIOD_RES_MASK;
+    GPIOE->BSRR = (dir_val_3 & GPIOD_MASK);
 }
 
 void update_val(double geschwindigkeit, double winkel){
