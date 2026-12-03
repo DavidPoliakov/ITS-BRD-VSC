@@ -5,8 +5,11 @@
         },
         "Programs/Drehgeber/Drehgeber": {
             "activeTargetType": "ITSboard"
+        },
+        "Programs/BitMap/BitMap": {
+            "activeTargetType": "ITSboard"
         }
     },
-    "activeSolution": "../Programs/Drehgeber/Drehgeber.csolution.yml",
+    "activeSolution": "../Programs/BitMap/BitMap.csolution.yml",
     "activeTarget": "ITSboard"
 }

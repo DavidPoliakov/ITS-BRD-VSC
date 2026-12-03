@@ -187,6 +187,12 @@ project:
     - group: Program/User/Inc
       files:
         - file: ../../ITS_BRD_LIB/Inc/lcd.h
+
+
+
+    # Benutzerdefinierte Programmdateien
+    - group: Program/User/Src
+      files:
         - file: Src/main.c
         - file: Src/input.c
         - file: Src/byte_io.c
@@ -201,11 +207,6 @@ project:
         - file: Src/usbd_cdc_if.c
         - file: Src/usbd_conf.c
         - file: Src/usbd_desc.c
-
-    # Benutzerdefinierte Programmdateien
-    - group: Program/User/Src
-      files:
-        - file: Src/main.c
 
 
   components:

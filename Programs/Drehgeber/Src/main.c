@@ -61,7 +61,7 @@ int main(void) {
    init();
    uint32_t last_update = 0;
    while (1) {
-      GPIOE->BSRR = 1;
+      GPIOE->BSRR |= 1;
       //relevante Daten einlesen: GPIOF register + Zeit
       uint32_t time = TIM2->CNT;
       uint8_t raw_moder = GPIOF->IDR;
@@ -97,7 +97,7 @@ int main(void) {
       if((flip_moder & MODER_MASK_6) >> RESET_SHIFT){
          init();
       }
-      //GPIOE->BSRR = 1
+      GPIOE->BSRR |= 1<<16;
    }
 }
 
