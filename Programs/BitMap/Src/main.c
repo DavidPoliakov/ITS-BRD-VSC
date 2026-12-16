@@ -26,10 +26,14 @@
 #include "errorhandler.h" /* EOK */
 #include "fileHeader.h"   /* input_file_header */
 #include "fontsFLASH.h"
+#include "headers.h"
 #include "init.h"
 #include "input.h"        /* ask_transport, init_input */
 #include "usb_clock_config.h"
 #include <timer.h>
+#include "output.h"
+
+static BITMAPINFOHEADER info_hdr;
 
 /**
  * @brief  Main program
@@ -63,6 +67,14 @@ int main(void) {
          /* Fehler wurde bereits im Error-Handler auf dem LCD gemeldet und
             die laufende Operation abgebrochen; Meldung stehen lassen, erst
             S5 (PF5) fordert die naechste Datei an. */
+         wait_for_s_i(BUTTON_S5);
+      } else {
+         get_info_hdr(&info_hdr);
+         if(is_rle8(&info_hdr)){
+            create_palette(&info_hdr);
+            //draw_rle8_bmp(&info_hdr);
+            draw_rle8_comp(&info_hdr);
+         }
          wait_for_s_i(BUTTON_S5);
       }
    }

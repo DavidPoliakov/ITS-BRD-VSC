@@ -187,12 +187,14 @@ project:
     - group: Program/User/Inc
       files:
         - file: ../../ITS_BRD_LIB/Inc/lcd.h
+        - file: Inc/output.h
 
 
 
     # Benutzerdefinierte Programmdateien
     - group: Program/User/Src
       files:
+        - file: Src/output.c
         - file: Src/main.c
         - file: Src/input.c
         - file: Src/byte_io.c
